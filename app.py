@@ -23,20 +23,29 @@ for m in CANDIDATE_MODELS:
         break
 
 # ✅ FALLBACK: Kalau model tidak ditemukan, server tetap jalan (Render tidak crash)
+session = None
+input_name = None
+output_names = None
+
 if MODEL_PATH is None:
-    print("⚠️  WARNING: Model ONNX tidak ditemukan! Endpoint /predict akan error.")
+    print("⚠️  WARNING: Model ONNX tidak ditemukan!")
     print(f"    Cari di: {BASE_DIR}")
     print(f"    File yang dicari: {CANDIDATE_MODELS}")
-    session = None
-    input_name = None
-    output_names = None
+    print("    Daftar file di folder:")
+    for f in os.listdir(BASE_DIR):
+        print(f"      - {f}")
 else:
-    session = ort.InferenceSession(MODEL_PATH)
-    input_name = session.get_inputs()[0].name
-    output_names = [o.name for o in session.get_outputs()]
-    print(f"📦 Model loaded: {os.path.basename(MODEL_PATH)}")
-    print(f"📤 Output: {output_names}")
-    print("✅ Scaler sudah tertanam di dalam ONNX (tidak perlu load .npy manual)")
+    try:
+        session = ort.InferenceSession(MODEL_PATH)
+        input_name = session.get_inputs()[0].name
+        output_names = [o.name for o in session.get_outputs()]
+        print(f"📦 Model loaded: {os.path.basename(MODEL_PATH)}")
+        print(f"📤 Output: {output_names}")
+    except Exception as e:
+        print(f"❌ GAGAL LOAD MODEL: {e}")
+        print(f"    Path: {MODEL_PATH}")
+        print(f"    Ukuran file: {os.path.getsize(MODEL_PATH)} bytes")
+        session = None
 
 # Urutan kelas = sama dengan model.classes_ di Colab (alphabetis)
 CLASSES = ['BERKEMBANG', 'TIDAK BERKEMBANG']
